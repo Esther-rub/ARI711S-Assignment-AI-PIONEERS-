@@ -12,17 +12,17 @@ class InvalidActionException(Exception):
     """
     pass
 
-# --- Core Game Functions ---
+# --- Core Game Logic Functions ---
 
 def player(board):
     """
-    Returns the player whose turn it is ('X' or 'O').
-    X moves first.
+    Returns the player whose turn it is (either 'X' or 'O').
+    X moves first. Subsequently, the player alternates with each additional move.
     """
     x_count = sum(row.count(X) for row in board)
     o_count = sum(row.count(O) for row in board)
     
-    # X always starts, so if counts are equal, it's X's turn
+    # If counts are equal, it's X's turn (since X starts)
     if x_count <= o_count:
         return X
     else:
@@ -30,8 +30,8 @@ def player(board):
 
 def actions(board):
     """
-    Returns a set of all possible actions (tuples i, j) 
-    available on the board.
+    Returns a set of all possible actions (tuples i, j) that can be taken on the board.
+    Possible moves are any cells on the board that do not already have an X or an O in them.
     """
     possible_moves = set()
     for r in range(3):
@@ -42,58 +42,63 @@ def actions(board):
 
 def result(board, action):
     """
-    Returns the NEW board state that results from taking `action` on `board`.
+    Returns a new board state without modifying the original board.
+    If action is not a valid action for the board, raises an InvalidActionException.
     
-    Constraints:
-    - Does NOT modify the original board (Deep Copy).
-    - Raises InvalidActionException if action is not valid.
+    This function uses deepcopy to ensure the original input board is left unmodified.
     """
     r, c = action
     
-    # Validate: Check if the cell is actually empty
-    # (The 'actions' function guarantees valid coordinates, but we validate cell state)
+    # Validate board boundaries (0-2) and occupancy
+    # Although actions() returns valid moves, we validate state here for robustness
+    if not (0 <= r <= 2 and 0 <= c <= 2):
+        raise InvalidActionException(f"Action coordinates {action} out of bounds.")
+        
     if board[r][c] != EMPTY:
-        raise InvalidActionException(f"Cell ({r}, {c}) is not empty.")
-    
-    # Deep copy the board to ensure original is not modified
+        raise InvalidActionException(f"Cell ({r}, {c}) is already occupied.")
+
+    # Create a deep copy of the board
     new_board = copy.deepcopy(board)
     
-    # Apply the move for the player whose turn it is
+    # Determine who is moving
     current_player = player(board)
+    
+    # Place the mark
     new_board[r][c] = current_player
     
     return new_board
 
 def winner(board):
     """
-    Returns the winner of the board ('X', 'O', or None).
-    Checks for three-in-a-row horizontally, vertically, or diagonally.
+    Returns the winner of the board if there is one.
+    X or O if they have won, None otherwise.
     """
-    # Check rows
+    # Check Rows
     for row in board:
         if row[0] != EMPTY and row[0] == row[1] == row[2]:
             return row[0]
-    
-    # Check columns
+            
+    # Check Columns
     for c in range(3):
         if board[0][c] != EMPTY and board[0][c] == board[1][c] == board[2][c]:
             return board[0][c]
-    
-    # Check diagonals
+            
+    # Check Diagonals
     if board[0][0] != EMPTY and board[0][0] == board[1][1] == board[2][2]:
         return board[0][0]
     if board[0][2] != EMPTY and board[0][2] == board[1][1] == board[2][0]:
         return board[0][2]
-        
+            
     return None
 
 def terminal(board):
     """
-    Returns True if the game is over (winner found or board full).
+    Returns a boolean indicating whether the game is over.
+    True if someone won or board is full. False otherwise.
     """
     if winner(board) is not None:
         return True
-    
+        
     # Check for empty cells
     for row in board:
         if EMPTY in row:
@@ -116,45 +121,37 @@ def utility(board):
 
 def minimax(board):
     """
-    Returns the optimal action for the player whose turn it is.
-    Uses the Minimax algorithm to determine the best move.
-    Returns None if the board is already terminal.
+    Returns the optimal move for the player to move on that board.
+    If multiple moves are equally optimal, any of those moves is acceptable.
+    If the board is terminal, returns None.
     """
     # Base Case: If game is over, no move can be taken
     if terminal(board):
         return None
-
-    # Determine current player
-    current_player = player(board)
     
-    # Get available actions
+    current_player = player(board)
     available_actions = actions(board)
     
-    # If no moves (shouldn't happen if not terminal, but safe coding)
-    if not available_actions:
-        return None
-
     best_action = None
     
-    # Initialize best score based on player type
+    # Determine if we are maximizing (X) or minimizing (O)
     if current_player == X:
-        # X wants to MAXIMIZE utility
-        best_score = -float('inf')
+        best_score = -float('inf') # Maximizing
         is_maximizing = True
     else:
-        # O wants to MINIMIZE utility (from X's perspective)
-        best_score = float('inf')
+        best_score = float('inf')  # Minimizing
         is_maximizing = False
-
+        
+    # Iterate through all possible actions
     for action in available_actions:
-        # 1. Simulate the action (get new board state)
+        # Get the resulting board state for this action
+        # Note: result() creates a new board, so we don't modify the original
         new_board_state = result(board, action)
         
-        # 2. Recursive Step: Get the utility value of this resulting state
-        # We use a helper recursive function to separate 'finding action' from 'evaluating value'
-        value = _minimax_recursive_helper(new_board_state)
+        # Recursively calculate the value of this resulting state
+        value = _minimax_value(new_board_state)
         
-        # 3. Update best action
+        # Update best action based on whether we are Max or Min
         if is_maximizing:
             if value > best_score:
                 best_score = value
@@ -166,10 +163,10 @@ def minimax(board):
                 
     return best_action
 
-def _minimax_recursive_helper(board):
+def _minimax_value(board):
     """
-    Recursive helper that returns the UTILITY value of a state.
-    This separates the logic of finding a move (minimax) vs evaluating a state.
+    Helper function to calculate the value of a board state recursively.
+    This separates the logic of finding a move from evaluating a state.
     """
     if terminal(board):
         return utility(board)
@@ -181,7 +178,7 @@ def _minimax_recursive_helper(board):
         max_score = -float('inf')
         for action in available_actions:
             new_board_state = result(board, action)
-            score = _minimax_recursive_helper(new_board_state)
+            score = _minimax_value(new_board_state)
             if score > max_score:
                 max_score = score
         return max_score
@@ -189,76 +186,7 @@ def _minimax_recursive_helper(board):
         min_score = float('inf')
         for action in available_actions:
             new_board_state = result(board, action)
-            score = _minimax_recursive_helper(new_board_state)
+            score = _minimax_value(new_board_state)
             if score < min_score:
                 min_score = score
         return min_score
-
-# --- Visualization / Testing Helpers ---
-
-def print_board(board):
-    """Displays the board in ASCII format."""
-    print("\n-------------")
-    for row in board:
-        print(f"| {row[0]} | {row[1]} | {row[2]} |")
-        print("-------------")
-
-def run_game_interface():
-    """
-    A simple text-based runner to test the AI against a human.
-    """
-    # Initial empty board
-    board = [[EMPTY, EMPTY, EMPTY], 
-              [EMPTY, EMPTY, EMPTY], 
-              [EMPTY, EMPTY, EMPTY]]
-              
-    print("Tic-Tac-Toe AI (Minimax)")
-    print("You are playing as X. The AI plays as O.")
-    print("Enter moves as 'row col' (e.g., 0 0 for top-left).")
-    
-    while not terminal(board):
-        print_board(board)
-        
-        if player(board) == X:
-            # Human Turn
-            valid = False
-            while not valid:
-                user_input = input("Your move (row col): ").strip()
-                try:
-                    if not user_input: 
-                        return # Exit if empty input
-                    
-                    r, c = map(int, user_input.split())
-                    action = (r, c)
-                    
-                    # Validate move
-                    if action in actions(board):
-                        board = result(board, action)
-                        valid = True
-                    else:
-                        print("Invalid move (cell occupied or out of bounds). Try again.")
-                except (ValueError, IndexError, InvalidActionException):
-                    print("Invalid input. Use integers 0-2 separated by space.")
-        else:
-            # AI Turn
-            print("AI is thinking...")
-            ai_move = minimax(board)
-            if ai_move:
-                r, c = ai_move
-                print(f"AI plays: {r} {c}")
-                board = result(board, ai_move)
-            else:
-                # This should ideally not happen if game isn't terminal
-                print("AI has no moves.")
-                break
-
-    # Game Over
-    print_board(board)
-    w = winner(board)
-    if w:
-        print(f"Game Over! The winner is {w}.")
-    else:
-        print("Game Over! It's a tie.")
-
-if __name__ == "__main__":
-    run_game_interface()
