@@ -1,14 +1,21 @@
-import os
-from question1.warehouse_nav.warehouse import Warehouse
+from pathlib import Path
+from warehouse_nav.warehouse import Warehouse
+
+MAZE_DIR = Path(__file__).resolve().parent.parent / "maze"
 
 
-def test_parse_basic_layout():
-    # Create a tiny layout in memory-like fashion using a temporary file
-    layout = """A . B\n# # .\n. . ."""
-    path = 'tests_tmp_layout.txt'
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(layout)
-    wh = Warehouse(path)
-    assert wh.start == (0, 0)
-    assert wh.goal == (0, 2)
-    os.remove(path)
+def test_parse_small_layout():
+    wh = Warehouse(str(MAZE_DIR / "warehouse_small.txt"))
+    assert wh.start == (1, 1)
+    assert wh.goal == (3, 7)
+    assert (0, 0) in wh.walls  # top-left corner is a wall
+    assert wh.height == 5
+    assert wh.width == 10
+
+
+def test_parse_medium_layout():
+    wh = Warehouse(str(MAZE_DIR / "warehouse_medium.txt"))
+    assert wh.start is not None
+    assert wh.goal is not None
+    assert wh.height == 9
+    assert wh.width == 16
