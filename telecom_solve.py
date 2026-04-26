@@ -36,15 +36,13 @@ class Telecom_CSP_Solver:
 
 
     def is_consistent(self, assignment, cell):
-        """
-        check if placing a tower at `cell` is safe given current assignment.
-        returns True if no constraints are broken, False otherwise.
-        """
+    otherwise.
+        
         row, col = cell
 
         for placed_cell in assignment.values():
             p_row, p_col = placed_cell
-
+ep
 
             if row == p_row or col == p_col:
                 return False
@@ -60,13 +58,8 @@ class Telecom_CSP_Solver:
         return True
 
 
-    def select_unassigned_variable(self, assignment):
-        """
-        MRV = Minimum Remaining Values.
-        pick the unassigned tower that has the fewest valid cells left.
-        dealing with the hardest tower first means we catch dead ends early
-        instead of wasting time placing easier towers first.
-        """
+    def select_unassigned_variable(self, assignment):first.
+        
         unassigned = [i for i in range(self.num_towers) if i not in assignment]
         return min(unassigned, key=lambda i: len(self.domains[i]))
 
@@ -80,7 +73,7 @@ class Telecom_CSP_Solver:
   
         if len(assignment) == self.num_towers:
             return assignment
-•
+
         tower = self.select_unassigned_variable(assignment)
 
         for cell in list(self.domains[tower]):
@@ -158,7 +151,7 @@ class Telecom_CSP_Solver:
             print(row_str)
         print()
 
-    #  Matplotlib visualisation                                             
+                                              
  
 
     def visualise(self, solution, title="Tower Placement", filename="tower_placement.png"):
@@ -235,7 +228,7 @@ class Telecom_CSP_Solver:
         plt.show()
         print(f"Grid image saved as: {filename}\n")
 
-@"@@
+
 #  Run all three test levels                                            
 
 if __name__ == "__main__":
